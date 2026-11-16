@@ -1062,7 +1062,7 @@ const clips = {
      * @returns {Promise<typeof Clip>} Resolves to the new clip constructor.
      */
     async define(name, proto) {
-        // Se valida el nombre.
+        // Se valida y normaliza el nombre.
         if (typeof name !== 'string') {
             throw new TypeError('Invalid clip name: string required.')
         }
@@ -1081,90 +1081,27 @@ const clips = {
             throw new TypeError('Invalid clip name: expected path-like string without leading or trailing slash.')
         }
 
-        // Se permite una promesa pendiente, pero no un tipo ya definido.
-        const previous = _clipTypes.get(name)
+        // Se devuelve el tipo registrado o la promesa pendiente.
+        const type = _clipTypes.get(name)
 
-        if (previous?.prototype instanceof Clip) {
-            throw new ClipError(`Clip "${name}" already defined.`, {
-                code: ClipError.alreadyDefined
-            })
+        if (type) {
+            return type
         }
 
-        // Se valida el objeto prototipo.
-        if (proto === null || typeof proto !== 'object') {
-            throw new TypeError('Invalid prototype: object required.')
-        }
+        // Se difiere la definición para registrar primero su promesa.
+        const promise = Promise.resolve().then(() => _defineClip(name, proto))
 
-        // Se resuelve el tipo base del clip.
-        let BaseClip = Clip
+        _clipTypes.set(name, promise)
 
-        if (proto.extends != null) {
-            let ext = proto.extends
-
-            if (typeof ext !== 'string') {
-                throw new TypeError(`Invalid extends: string required.`)
+        try {
+            return await promise
+        } catch (err) {
+            if (_clipTypes.get(name) === promise) {
+                _clipTypes.delete(name)
             }
 
-            ext = ext.trim()
-
-            if (!ext) {
-                throw new TypeError(`Invalid extends: empty string.`)
-            }
-
-            if (ext === name) {
-                throw new TypeError('Invalid extends: a clip cannot extend itself.')
-            }
-
-            BaseClip = await _getClipType(ext)
-
-            if (!BaseClip) {
-                throw new ClipError(`Invalid extends: clip "${ext}" not defined.`, { code: ClipError.notDefined })
-            }
+            throw err
         }
-
-        // Se admite un objeto plano o uno previamente vinculado a esta clase base.
-        const parent = Object.getPrototypeOf(proto)
-
-        if (parent !== Object.prototype && parent !== BaseClip.prototype) {
-            throw new TypeError('Invalid prototype: plain object or object linked to the base clip prototype required.')
-        }
-
-        // Se crea la clase del nuevo clip.
-        const C = class extends BaseClip {}
-
-        // Se establece el prototipo base para permitir el uso de super.
-        Object.setPrototypeOf(proto, BaseClip.prototype)
-
-        // Se obtienen los descriptores, excluyendo "constructor", "extends" y "styles".
-        const desc = Object.getOwnPropertyDescriptors(proto)
-        delete desc.constructor
-        delete desc.extends
-        delete desc.styles
-
-        // Se incorporan los miembros al prototipo de la clase.
-        Object.defineProperties(C.prototype, desc)
-
-        // Se asigna a la clase el nombre del tipo de clip.
-        Object.defineProperty(C, 'name', {
-            value: name,
-            configurable: true
-        })
-
-        // Se importan la estilos vinculados al clip.
-        await _importClipStyles(name, proto.styles);
-
-        // Se comprueba que la entrada no haya cambiado durante la definición.
-        if (_clipTypes.get(name) !== previous) {
-            throw new ClipError(`Clip "${name}" already defined.`, {
-                code: ClipError.alreadyDefined
-            })
-        }
-
-        // Se registra y devuelve el constructor del nuevo clip.
-        _clipTypes.set(name, C);
-        
-        // Se devuelve el constructor del nuevo clip.
-        return C;
     },
 
     /**
@@ -1218,7 +1155,6 @@ async function _getClipType(name) {
 
     try {
         return await promise
-
     } catch (err) {
         if (_clipTypes.get(name) === promise) {
             _clipTypes.delete(name)
@@ -1280,6 +1216,93 @@ async function _importClip(name) {
     })
 }
 
+/**
+ * Defines a new clip type.
+ *
+ * @param {string} name Unique clip name.
+ * @param {Object} proto Clip prototype.
+ * @returns {Promise<typeof Clip>} Resolves to the new clip constructor.
+ */
+async function _defineClip(name, proto) {
+
+    // Se valida el objeto prototipo.
+    if (proto === null || typeof proto !== 'object') {
+        throw new TypeError('Invalid prototype: object required.')
+    }
+
+    // Se resuelve el tipo base del clip.
+    let BaseClip = Clip
+
+    if (proto.extends != null) {
+        let ext = proto.extends
+
+        if (typeof ext !== 'string') {
+            throw new TypeError(`Invalid extends: string required.`)
+        }
+
+        ext = ext.trim()
+
+        if (!ext) {
+            throw new TypeError(`Invalid extends: empty string.`)
+        }
+
+        if (ext === name) {
+            throw new TypeError('Invalid extends: a clip cannot extend itself.')
+        }
+
+        try {
+            BaseClip = await _getClipType(ext)
+        } catch (cause) {
+            throw new ClipError(`Failed to load base clip "${ext}" for clip "${name}".`, {
+                code: ClipError.loadFailed,
+                cause
+            })
+        }
+
+        if (!BaseClip) {
+            throw new ClipError(`Invalid extends: clip "${ext}" not defined.`, {
+                code: ClipError.notDefined
+            })
+        }
+    }
+
+    // Se admite un objeto plano o uno previamente vinculado a esta clase base.
+    const parent = Object.getPrototypeOf(proto)
+
+    if (parent !== Object.prototype && parent !== BaseClip.prototype) {
+        throw new TypeError('Invalid prototype: plain object or object linked to the base clip prototype required.')
+    }
+
+    // Se crea la clase del nuevo clip.
+    const C = class extends BaseClip {}
+
+    // Se establece el prototipo base para permitir el uso de super.
+    Object.setPrototypeOf(proto, BaseClip.prototype)
+
+    // Se obtienen los descriptores, excluyendo "constructor", "extends" y "styles".
+    const desc = Object.getOwnPropertyDescriptors(proto)
+    delete desc.constructor
+    delete desc.extends
+    delete desc.styles
+
+    // Se incorporan los miembros al prototipo de la clase.
+    Object.defineProperties(C.prototype, desc)
+
+    // Se asigna a la clase el nombre del tipo de clip.
+    Object.defineProperty(C, 'name', {
+        value: name,
+        configurable: true
+    })
+
+    // Se importan la estilos vinculados al clip.
+    await _importClipStyles(name, proto.styles);
+
+    // Se registra y devuelve el constructor del nuevo clip.
+    _clipTypes.set(name, C);
+    
+    // Se devuelve el constructor del nuevo clip.
+    return C;
+}
 
 /**
  * Imports styles for the specified clip.

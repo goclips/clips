@@ -25,4 +25,36 @@ clips.define('view', {
         }
     `
 
-});
+})
+
+
+/**
+ * TODO: ...
+ * @class ViewportClip
+ */
+clips.define('viewport', {
+
+    extends: 'view',
+
+    /** @type {string} */
+    styles: /*css*/`
+        .viewport {}
+    `,
+
+    /** @see Clip#create */
+    create(options) {
+        // ...
+    },
+
+    render(options) {
+        return /*html*/`
+            <div class="viewport view"></div>
+        `
+    },
+
+    open(path, options) {
+        console.log(`Opening ${path}...`, options);
+        // TODO: ...
+    }
+
+})
