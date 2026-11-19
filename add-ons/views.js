@@ -34,6 +34,7 @@ clips.define('view', {
  */
 clips.define('viewport', {
 
+    /** @type {string} */
     extends: 'view',
 
     /** @type {string} */
@@ -43,18 +44,35 @@ clips.define('viewport', {
 
     /** @see Clip#create */
     create(options) {
-        // ...
+        super.create(options)
+        
+        /**
+         * Mapeo de rutas.
+         * @type {ViewportRouteNode[]}
+         */
+        this.routes = options.routes || []
     },
 
+    /** @see Clip#render */
     render(options) {
         return /*html*/`
             <div class="viewport view"></div>
         `
     },
 
-    open(path, options) {
-        console.log(`Opening ${path}...`, options);
-        // TODO: ...
+    /**
+     * TODO: Documentar...
+     * @param {string} path
+     * @param {Object} [options]
+     */
+    async open(path, options = {}) {
+        console.log(`Opening ${path}...`, options)
+        
+        const route = this.routes.find(r => r.path === path)
+        if (!route) {
+            throw new ClipError(`Route not found: ${path}`)
+        }
+        return clips.include(route.view, this.root, { ...options })
     }
 
 })

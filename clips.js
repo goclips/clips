@@ -1034,6 +1034,14 @@ const _settings = {
  */
 const _clipTypes = new Map()
 
+/**
+ * Clips pendientes de importación.
+ * 
+ * @private
+ * @type {Map<string, typeof Promise>}
+ */
+const _clipImports = new Map()
+
 
 /**
  * TODO: Falta documentación.
@@ -1081,27 +1089,68 @@ const clips = {
             throw new TypeError('Invalid clip name: expected path-like string without leading or trailing slash.')
         }
 
-        // Se devuelve el tipo registrado o la promesa pendiente.
         const type = _clipTypes.get(name)
 
         if (type) {
             return type
         }
 
-        // Se difiere la definición para registrar primero su promesa.
-        const promise = Promise.resolve().then(() => _defineClip(name, proto))
+        const promise = _defineClip(name, proto)
 
         _clipTypes.set(name, promise)
 
-        try {
-            return await promise
-        } catch (err) {
+        promise.finally(() => {
             if (_clipTypes.get(name) === promise) {
                 _clipTypes.delete(name)
             }
+        })
 
-            throw err
-        }
+        return promise
+
+
+        // // Se comprueba si la definición del tipo está pendiente.
+        // let promise = _definePromises.get(name)
+
+        // if (promise) {
+        //     return promise
+        // }
+
+        // // promise = Promise.resolve().then(() => _defineClip(name, proto))
+        // promise = _defineClip(name, proto)
+
+        // _definePromises.set(name, promise)
+
+        // try {
+        //     return await promise
+        // } finally {
+        //     _definePromises.delete(name)
+        // }
+
+
+
+
+
+        // // Se devuelve el tipo registrado o la promesa pendiente.
+        // const type = await _clipTypes.get(name)
+        // 
+        // if (type) {
+        //     return type
+        // }
+        // 
+        // // Se difiere la definición para registrar primero su promesa.
+        // const promise = Promise.resolve().then(() => _defineClip(name, proto))
+        // 
+        // _clipTypes.set(name, promise)
+        // 
+        // try {
+        //     return await promise
+        // } catch (err) {
+        //     if (_clipTypes.get(name) === promise) {
+        //         _clipTypes.delete(name)
+        //     }
+        // 
+        //     throw err
+        // }
     },
 
     /**
@@ -1143,25 +1192,71 @@ const clips = {
  * @returns {Promise<typeof Clip>} Tipo del clip cargado.
  */
 async function _getClipType(name) {
+    // TODO: No deberíamos normalizar el nombre antes?
+
     const type = _clipTypes.get(name)
 
     if (type) {
         return type
     }
 
-    const promise = _importClip(name)
+    let promise = _clipImports.get(name)
 
-    _clipTypes.set(name, promise)
+    if (promise) {
+        return promise
+    }
+
+    _clipImports.set(name, promise = _importClip(name))
+
 
     try {
         return await promise
-    } catch (err) {
-        if (_clipTypes.get(name) === promise) {
-            _clipTypes.delete(name)
-        }
-
-        throw err
+    } finally {
+        _clipImports.delete(name)
     }
+
+    // let promise
+
+    // promise = _definePromises.get(name)
+
+    // if (promise) {
+    //     return promise
+    // }
+
+    // promise = _importPromises.get(name)
+
+    // if (promise) {
+    //     return promise
+    // }
+
+    // // promise = Promise.resolve().then(() => _importClip(name))
+    // promise = _importClip(name)
+
+    // _importPromises.set(name, promise)
+
+    // try {
+    //     return await promise
+    // } finally {
+    //     _importPromises.delete(name)
+    // }
+
+
+
+
+
+    // const promise = Promise.resolve().then(() => _importClip(name))
+
+    // _clipTypes.set(name, promise)
+
+    // try {
+    //     return await promise
+    // } catch (err) {
+    //     if (_clipTypes.get(name) === promise) {
+    //         _clipTypes.delete(name)
+    //     }
+
+    //     throw err
+    // }
 }
 
 /**
@@ -1295,13 +1390,13 @@ async function _defineClip(name, proto) {
     })
 
     // Se importan la estilos vinculados al clip.
-    await _importClipStyles(name, proto.styles);
+    await _importClipStyles(name, proto.styles)
 
     // Se registra y devuelve el constructor del nuevo clip.
-    _clipTypes.set(name, C);
+    _clipTypes.set(name, C)
     
     // Se devuelve el constructor del nuevo clip.
-    return C;
+    return C
 }
 
 /**
