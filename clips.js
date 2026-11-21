@@ -1027,7 +1027,7 @@ const _settings = {
 }
 
 /**
- * Clips registrados por nombre.
+ * Tipos de clips registrados por nombre.
  * 
  * @private
  * @type {Map<string, typeof Clip>}
@@ -1035,12 +1035,20 @@ const _settings = {
 const _clipTypes = new Map()
 
 /**
- * Clips pendientes de importación.
+ * Importaciones de clips pendientes.
  * 
  * @private
  * @type {Map<string, typeof Promise>}
  */
-const _clipImports = new Map()
+const _pendingImports = new Map()
+
+/**
+ * Definiciones de clips pendientes.
+ * 
+ * @private
+ * @type {Map<string, typeof Promise>}
+ */
+const _pendingDefinitions = new Map()
 
 
 /**
@@ -1089,68 +1097,21 @@ const clips = {
             throw new TypeError('Invalid clip name: expected path-like string without leading or trailing slash.')
         }
 
-        const type = _clipTypes.get(name)
-
-        if (type) {
-            return type
+        let pending
+        
+        while ((pending = _pendingDefinitions.get(name))) {
+            try {
+                await pending
+            } catch {}
         }
+        
+        pending = Promise.resolve()
+            .then(() => _defineClip(name, proto))
+            .finally(() => _pendingDefinitions.delete(name))
 
-        const promise = _defineClip(name, proto)
+        _pendingDefinitions.set(name, pending)
 
-        _clipTypes.set(name, promise)
-
-        promise.finally(() => {
-            if (_clipTypes.get(name) === promise) {
-                _clipTypes.delete(name)
-            }
-        })
-
-        return promise
-
-
-        // // Se comprueba si la definición del tipo está pendiente.
-        // let promise = _definePromises.get(name)
-
-        // if (promise) {
-        //     return promise
-        // }
-
-        // // promise = Promise.resolve().then(() => _defineClip(name, proto))
-        // promise = _defineClip(name, proto)
-
-        // _definePromises.set(name, promise)
-
-        // try {
-        //     return await promise
-        // } finally {
-        //     _definePromises.delete(name)
-        // }
-
-
-
-
-
-        // // Se devuelve el tipo registrado o la promesa pendiente.
-        // const type = await _clipTypes.get(name)
-        // 
-        // if (type) {
-        //     return type
-        // }
-        // 
-        // // Se difiere la definición para registrar primero su promesa.
-        // const promise = Promise.resolve().then(() => _defineClip(name, proto))
-        // 
-        // _clipTypes.set(name, promise)
-        // 
-        // try {
-        //     return await promise
-        // } catch (err) {
-        //     if (_clipTypes.get(name) === promise) {
-        //         _clipTypes.delete(name)
-        //     }
-        // 
-        //     throw err
-        // }
+        return pending
     },
 
     /**
@@ -1163,7 +1124,7 @@ const clips = {
         if (typeof name !== "string" || !(name = name.trim())) {
             throw new TypeError('Invalid clip name: non-empty string required.')
         }
-        let clip = await _getClipType(name)
+        let clip = await _lookupClip(name)
         if (!clip) {
             throw new ClipError(`Clip "${name}" is not defined.`, { code: ClipError.notDefined })
         }
@@ -1185,78 +1146,37 @@ const clips = {
 }
 
 /**
- * Comprueba si el tipo del clip especificado está cargado. Si no está registrado lo intenta cargar.
- * 
+ * Looks up a clip by name, importing its definition if it is not registered.
+ *
  * @private
- * @param {string} name Nombre del clip.
- * @returns {Promise<typeof Clip>} Tipo del clip cargado.
+ * @param {string} name The clip name.
+ * @returns {Promise<typeof Clip>} A promise that resolves to the clip constructor.
  */
-async function _getClipType(name) {
-    // TODO: No deberíamos normalizar el nombre antes?
-
+async function _lookupClip(name) {
     const type = _clipTypes.get(name)
-
     if (type) {
         return type
     }
 
-    let promise = _clipImports.get(name)
-
-    if (promise) {
-        return promise
+    let pending 
+    
+    pending = _pendingDefinitions.get(name)
+    if (pending) {
+        return pending
     }
 
-    _clipImports.set(name, promise = _importClip(name))
-
-
-    try {
-        return await promise
-    } finally {
-        _clipImports.delete(name)
+    pending = _pendingImports.get(name)
+    if (pending) {
+        return pending
     }
 
-    // let promise
+    pending = Promise.resolve()
+        .then(() => _importClip(name))
+        .finally(() => _pendingImports.delete(name))
 
-    // promise = _definePromises.get(name)
+    _pendingImports.set(name, pending)
 
-    // if (promise) {
-    //     return promise
-    // }
-
-    // promise = _importPromises.get(name)
-
-    // if (promise) {
-    //     return promise
-    // }
-
-    // // promise = Promise.resolve().then(() => _importClip(name))
-    // promise = _importClip(name)
-
-    // _importPromises.set(name, promise)
-
-    // try {
-    //     return await promise
-    // } finally {
-    //     _importPromises.delete(name)
-    // }
-
-
-
-
-
-    // const promise = Promise.resolve().then(() => _importClip(name))
-
-    // _clipTypes.set(name, promise)
-
-    // try {
-    //     return await promise
-    // } catch (err) {
-    //     if (_clipTypes.get(name) === promise) {
-    //         _clipTypes.delete(name)
-    //     }
-
-    //     throw err
-    // }
+    return pending
 }
 
 /**
@@ -1320,6 +1240,13 @@ async function _importClip(name) {
  */
 async function _defineClip(name, proto) {
 
+    // Se comprueba que el tipo no esté ya definido.
+    if (_clipTypes.has(name)) {
+        throw new ClipError(`Clip "${name}" is already defined.`, {
+            code: ClipError.alreadyDefined
+        })
+    }
+
     // Se valida el objeto prototipo.
     if (proto === null || typeof proto !== 'object') {
         throw new TypeError('Invalid prototype: object required.')
@@ -1346,7 +1273,7 @@ async function _defineClip(name, proto) {
         }
 
         try {
-            BaseClip = await _getClipType(ext)
+            BaseClip = await _lookupClip(ext)
         } catch (cause) {
             throw new ClipError(`Failed to load base clip "${ext}" for clip "${name}".`, {
                 code: ClipError.loadFailed,
