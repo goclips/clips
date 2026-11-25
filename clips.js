@@ -3,6 +3,8 @@
 // import ejs from './util/ejs.js'
 import escape from './util/escape.js'
 
+import ui from '@goclips/ui-kit'
+
 /**
  * Prefijo para especificar referencias a clips en inclusiones.
  * 
@@ -263,8 +265,8 @@ class Clip {
      *
      * @param {boolean} [show] Whether to show the clip. If omitted, toggles its visibility.
      */
-    toggle(show) {
-        // ...
+    toggle(show, options) {
+        ui.toggle(this.root, show, options)
     }
 
     /**
@@ -1136,6 +1138,7 @@ const clips = {
      * @param {string} name Nombre del clip o plantilla especificado.
      * @param {Element} target Elemento especificado. 
      * @param {Object} [options] Opciones adicionales.
+     * @returns {Promise<Clip>} Instancia del clip.
      * @see Clip#create
      * @see Clip#include
      */
