@@ -1,15 +1,17 @@
 {
-  "name": "clips",
+  "name": "@goclips/clips",
   "description": "Clips library.",
   "version": "0.0.1",
   "type": "module",
   "main": "./clips.js",
   "exports": {
-    ".": "./clips.js"
+    ".": "./clips.js",
+    "./styles.css": "./styles.css"
   },
   "scripts": {
-    "build": "rollup --config rollup.config.js",
-    "build:live": "rollup --config rollup.config.live.js",
+    "build": "rollup --config",
+    "build:live": "rollup --config --environment live",
+    "build:css": "postcss ./styles.pcss -o ./styles.css --map && postcss ./styles.pcss -o ./styles.min.css --map --use cssnano",
     "watch": "rollup --config rollup.config.js --watch"
   },
   "packageManager": "pnpm@10.32.1",
@@ -26,9 +28,15 @@
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-terser": "^1.0.0",
+    "autoprefixer": "^10.5.0",
+    "cssnano": "^8.0.1",
+    "postcss": "^8.5.15",
+    "postcss-cli": "^11.0.1",
+    "postcss-import": "^17.0.1",
+    "postcss-nested": "^7.0.2",
     "rollup": "^4.60.0"
   },
   "dependencies": {
-    "@goclips/ui-kit": "file:..\\ui-kit"
+    "@goclips/ui-kit": "link:..\\ui-kit"
   }
 }
