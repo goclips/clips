@@ -5,7 +5,7 @@
   "type": "module",
   "main": "./clips.js",
   "exports": {
-    ".": "./clips.js",
+    ".": "./index.js",
     "./styles.css": "./styles.css"
   },
   "scripts": {

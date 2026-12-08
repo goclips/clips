@@ -190,6 +190,7 @@ class Clip {
      * @param {Element} target Target element.
      * @param {Object} [options={}] Additional options.
      * @param {Clip.Position} [options.position=Clip.Position.end] Position relative to the target element.
+     * @param {boolean} [options.hidden=false] Initial visibility of the clip.
      * @returns {Promise<Clip>} Resolves to this clip after ready() completes.
      */
     async include(target, options = {}) {
@@ -557,7 +558,12 @@ async function _include(target, options = {}) {
             value: this,
             configurable: true
         })
-    } 
+    }
+
+    // Se añade el atributo hidden cuando se haya especificado.
+    if (options.hidden) {
+        root.hidden = true
+    }
 
     // Se guarda si la raíz estaba conectada antes de incluirla en el destino.
     const wasConnected = root.isConnected
