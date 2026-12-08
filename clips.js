@@ -1080,6 +1080,11 @@ const clips = {
      * @returns {Promise<typeof Clip>} Resolves to the new clip constructor.
      */
     async define(name, proto) {
+        if (arguments.length === 1 && typeof name === 'object' && name !== null) {
+            const entries = name instanceof Map ? [...name] : Object.entries(name)
+            return Promise.all(entries.map(([name, proto]) => clips.define(name, proto)))
+        }
+
         // Se valida y normaliza el nombre.
         if (typeof name !== 'string') {
             throw new TypeError('Invalid clip name: string required.')
@@ -1182,6 +1187,17 @@ async function _lookupClip(name) {
     return pending
 }
 
+async function _loadBundle(path) {
+    try {
+        await clips.define(await import(path))
+    } catch (cause) {
+        throw new ClipError(`Failed to load bundle "${path}".`, {
+            code: ClipError.loadFailed,
+            cause
+        })
+    }
+}
+
 /**
  * Carga el manejador de un clip especificado por nombre.
  * 
@@ -1190,14 +1206,18 @@ async function _lookupClip(name) {
  * @returns {Promise<typeof Clip>} Tipo del clip cargado.
  */
 async function _importClip(name) {
-    // TODO: Introducir aquí posibles mapeos para bundles.
-    /*
-        _settings.bundles?.forEach(bundle => {
+    if (_settings.bundles) {
+        for (const bundle of _settings.bundles) {
             if (bundle.pattern.test(name)) {
-                loadBundle(bundle.path);
+                await _loadBundle(bundle.path)
+                const type = _clipTypes.get(name)
+                if (type) {
+                    return type
+                }
+                // TODO: Evaluar si lanzar un error si el clip no se definió en el bundle. 
             }
-        });
-    */
+        }
+    }
 
     const errors = []
 
