@@ -61,6 +61,12 @@
   opacity: 0;
 }
 
+@starting-style {
+  .fx-fade {
+    opacity: 0;
+  }
+}
+
 /* SLIDE */
 
 .fx-slide-up,

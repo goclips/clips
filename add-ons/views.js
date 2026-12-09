@@ -110,10 +110,11 @@ clips.define('viewport', {
         }
 
         const currentView = this.stack.at(-1)
+        if (currentView) {
+            currentView.toggle(false, { remove: true })
+        }
 
-        currentView.toggle(false, { remove: true })
-
-        view.toogle(true)
+        view.toggle(true)
 
         this.stack.push({
             path, view
