@@ -23,12 +23,6 @@ clips.define('view', {
             height: 100%;
             box-sizing: border-box;            
         }
-
-        .view[hidden] {
-            opacity: 0;
-            display: none;
-        }
-        transition: opacity 200ms ease, display 200ms allow-discrete;
     `
 
 })
@@ -109,9 +103,9 @@ clips.define('viewport', {
             throw new ClipError(`Unable to include view: ${route.view} on path: ${path}.`, { cause })
         }
 
-        const currentView = this.stack.at(-1)
-        if (currentView) {
-            currentView.toggle(false, { remove: true })
+        const currentEntry = this.stack.at(-1)
+        if (currentEntry) {
+            currentEntry.view.toggle(false, { remove: true })
         }
 
         view.toggle(true)

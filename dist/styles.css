@@ -24,15 +24,11 @@
 /* STATES
  * ================================================================================================================== */
 
-[hidden] {
-  transition-behavior: allow-discrete;
-}
-
-/*
 .is-hidden {
   visibility: hidden;
 }
 
+/*
 .is-disabled {
   pointer-events: none;
   opacity: 0.5;
@@ -52,19 +48,13 @@
 /* FADE */
 
 .fx-fade {
-  transition: opacity var(--fx-duration) linear,
-      display var(--fx-duration);
-  transition-behavior: allow-discrete;
+  transition:
+    opacity var(--fx-duration) linear,
+    visibility var(--fx-duration) steps(1, jump-both);
 }
 
-.fx-fade[hidden] {
+.fx-fade.is-hidden {
   opacity: 0;
-}
-
-@starting-style {
-  .fx-fade {
-    opacity: 0;
-  }
 }
 
 /* SLIDE */
@@ -73,9 +63,9 @@
 .fx-slide-right,
 .fx-slide-down,
 .fx-slide-left {
-  transition: transform var(--fx-duration) ease-out,
-      display var(--fx-duration);
-  transition-behavior: allow-discrete;
+  transition:
+    transform var(--fx-duration) ease-out,
+    visibility var(--fx-duration) steps(1, jump-both);
 }
 
 .fx-slide-up.is-hidden,
@@ -104,9 +94,10 @@
 .fx-slide-fade-right,
 .fx-slide-fade-down,
 .fx-slide-fade-left {
-  transition: opacity var(--fx-duration) linear, transform var(--fx-duration) ease-out,
-    display var(--fx-duration);
-  transition-behavior: allow-discrete;
+  transition:
+    opacity var(--fx-duration) linear,
+    transform var(--fx-duration) ease-out,
+    visibility var(--fx-duration) steps(1, jump-both);
 }
 
 .fx-slide-fade-up.is-hidden,
