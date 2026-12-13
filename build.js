@@ -45,21 +45,34 @@ const tasks = {
 
         await fs.mkdir('./dist', { recursive: true });
 
-        for (const min of [false, true]) {
-            const outFile = `./dist/clips-${pkg.version}${min ? '.min' : ''}.css`
-            const result = await postCSS([
-                postCSSImport(postCSSImportOptions),
-                postCSSNested(),
-                autoprefixer(),
-                ...(min) ? [cssnano()] : []
-            ]).process(src, {
+        for (const out of [
+            {
+                file: `./dist/clips-${pkg.version}.css`,
+                plugins: [
+                    postCSSImport(postCSSImportOptions),
+                    postCSSNested(),
+                    autoprefixer()
+                ]
+            },
+            {
+                file: `./dist/clips-${pkg.version}.min.css`,
+                plugins: [
+                    postCSSImport(postCSSImportOptions),
+                    postCSSNested(),
+                    autoprefixer(),
+                    cssnano()
+                ],
+                map: { inline: true }
+            }
+        ]) {
+            const result = await postCSS(out.plugins).process(src, {
                 from: srcFile,
-                to: outFile,
-                map: min ? false : { inline: true }
+                to: out.file,
+                map: out.map
             });
 
-            await fs.writeFile(outFile, result.css, 'utf8');
-            console.log(`Created ${outFile}.`);
+            await fs.writeFile(out.file, result.css, 'utf8');
+            console.log(`Created ${out.file}.`);
         }
     },
 
@@ -77,7 +90,7 @@ const tasks = {
             plugins: [rollupNodeResolve()]
         })
 
-        for (const op of [
+        for (const out of [
             {
                 file: `./dist/clips-${pkg.version}.esm.js`,
                 format: 'es',
@@ -103,8 +116,8 @@ const tasks = {
                 plugins: [rollupTerser()]
             }
         ]) {
-            await bundle.write(op)
-            console.log(`Created ${op.file}.`);
+            await bundle.write(out)
+            console.log(`Created ${out.file}.`);
         }
     },
 
