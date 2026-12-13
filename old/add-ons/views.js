@@ -1,4 +1,4 @@
-import clips from '../clips.js';
+import clips from '../../src/clips.js';
 
 /**
  * Tipo de clip base para la definición de vistas que se pueden abrir dentro de un viewport.

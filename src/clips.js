@@ -1,7 +1,7 @@
 // clips.js
 
 // import ejs from './util/ejs.js'
-import escape from '../util/escape.js'
+import escape from './util/escape.js'
 
 import ui from '@goclips/ui-kit'
 

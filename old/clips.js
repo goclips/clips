@@ -1,5 +1,5 @@
-import ejs from '../util/ejs.js';
-import esc from '../util/escape.js';
+import ejs from '../src/util/ejs.js';
+import esc from '../src/util/escape.js';
 
 /* Clip prototype
  * ================================================================================================================== */
