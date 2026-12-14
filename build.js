@@ -38,16 +38,15 @@ const tasks = {
      * Build styles.
      */
     'styles': async () => {
+        console.log('Building styles...')
         const srcFile = './src/index.pcss'
-
-        console.log(`Building styles file: ${srcFile}...`)
         const src = await fs.readFile(srcFile, 'utf8')
 
         await fs.mkdir('./dist', { recursive: true });
 
         for (const out of [
             {
-                file: `./dist/clips-${pkg.version}.css`,
+                file: `./dist/clips.css`,
                 plugins: [
                     postCSSImport(postCSSImportOptions),
                     postCSSNested(),
@@ -55,7 +54,7 @@ const tasks = {
                 ]
             },
             {
-                file: `./dist/clips-${pkg.version}.min.css`,
+                file: `./dist/clips.min.css`,
                 plugins: [
                     postCSSImport(postCSSImportOptions),
                     postCSSNested(),
@@ -80,10 +79,10 @@ const tasks = {
      * Build scripts.
      */
     'scripts': async () => {
-        const srcFile = './src/index.js';
-        console.log(`Building script file: ${srcFile}...`);
+        console.log('Building scripts...')
+        const srcFile = './src/index.js'
 
-        await fs.mkdir('./dist', { recursive: true });
+        await fs.mkdir('./dist', { recursive: true })
 
         const bundle = await rollup({
             input: srcFile,
@@ -92,24 +91,24 @@ const tasks = {
 
         for (const out of [
             {
-                file: `./dist/clips-${pkg.version}.esm.js`,
+                file: `./dist/clips.esm.js`,
                 format: 'es',
                 sourcemap: false
             },
             {
-                file: `./dist/clips-${pkg.version}.esm.min.js`,
+                file: `./dist/clips.esm.min.js`,
                 format: 'es',
                 sourcemap: 'inline',
                 plugins: [rollupTerser()]
             },
             {
-                file: `./dist/clips-${pkg.version}.js`,
+                file: `./dist/clips.js`,
                 format: 'iife',
                 name: 'clips',
                 sourcemap: false
             },
             {
-                file: `./dist/clips-${pkg.version}.min.js`,
+                file: `./dist/clips.min.js`,
                 format: 'iife',
                 name: 'clips',
                 sourcemap: 'inline',
@@ -117,7 +116,7 @@ const tasks = {
             }
         ]) {
             await bundle.write(out)
-            console.log(`Created ${out.file}.`);
+            console.log(`Created ${out.file}.`)
         }
     },
 
@@ -133,50 +132,59 @@ const tasks = {
      * Vigilancia de cambios.
      */
     'watch': async () => {
-        // const timers = new Map();
+        console.log(import.meta.resolve('@goclips/ui-kit'))
+        console.log(import.meta.resolve('@goclips/ui-kit/styles.css'))
 
-        // const debounce = (key, fn) => {
-        //     clearTimeout(timers.get(key));
-        //     timers.set(key, setTimeout(fn, 500));
-        // };
 
-        // const runTask = async (name) => {
-        //     try {
-        //         console.log(`\n[${new Date().toLocaleTimeString()}] Running task "${name}"...`);
-        //         await tasks[name]();
-        //     } catch (err) {
-        //         console.error(err);
-        //     }
-        // };
 
-        // const isExclude = (filename, pattern) => {
-        //     return pattern.endsWith('/') ? filename === pattern.slice(0, -1) || filename.startsWith(pattern) :
-        //         filename === pattern;
-        // };
 
-        // const watchDir = (dir, taskName, excludes = []) => {
-        //     watch(dir, { recursive: true }, (eventType, filename) => {
-        //         if (filename) {
-        //             filename = filename.replace(/\\/g, '/');
-        //             if (excludes.some(pattern => isExclude(filename, pattern))) {
-        //                 return;
-        //             }
-        //         }
-        //         debounce(taskName, () => runTask(taskName));
-        //     });
-        // };
 
-        // watchDir(`${assetsDir}/styles`, 'styles');
-        // watchDir(`${assetsDir}/images`, 'images');
-        // watchDir(`${assetsDir}/clips`, 'styles');
-        // watchDir(`${assetsDir}/scripts`, 'scripts');
 
-        // console.log('Ready.');
+
+        const timers = new Map();
+
+        const debounce = (key, fn) => {
+            clearTimeout(timers.get(key));
+            timers.set(key, setTimeout(fn, 500));
+        };
+
+        const runTask = async (name) => {
+            try {
+                console.log(`\n[${new Date().toLocaleTimeString()}] Running task "${name}"...`);
+                await tasks[name]();
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        const isExclude = (filename, pattern) => {
+            return pattern.endsWith('/') ? filename === pattern.slice(0, -1) || filename.startsWith(pattern) :
+                filename === pattern;
+        };
+
+        const watchDir = (dir, taskName, excludes = []) => {
+            watch(dir, { recursive: true }, (eventType, filename) => {
+                if (filename) {
+                    filename = filename.replace(/\\/g, '/');
+                    if (excludes.some(pattern => isExclude(filename, pattern))) {
+                        return;
+                    }
+                }
+                debounce(taskName, () => runTask(taskName));
+            });
+        };
+
+        watchDir(`${assetsDir}/styles`, 'styles');
+        watchDir(`${assetsDir}/images`, 'images');
+        watchDir(`${assetsDir}/clips`, 'styles');
+        watchDir(`${assetsDir}/scripts`, 'scripts');
+
+        console.log('Ready.');
     }
 };
 
 // Task
-const task = process.argv[2];
+const task = process.argv[2] || 'all';
 if (tasks[task]) {
     await tasks[task]();
 } else {
