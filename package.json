@@ -12,7 +12,7 @@
     "build": "node build",
     "watch": "node build watch"
   },
-  "packageManager": "pnpm@10.32.1",
+  "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
   "homepage": "https://github.com/terangel/clips#readme",
   "bugs": {
     "url": "https://github.com/terangel/clips/issues"
@@ -24,11 +24,13 @@
   "license": "ISC",
   "author": "terangel",
   "devDependencies": {
+    "@goclips/watcher": "github:goclips/watcher",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-terser": "^1.0.0",
     "autoprefixer": "^10.5.0",
     "cssnano": "^8.0.1",
     "fast-glob": "^3.3.3",
+    "glob-watcher": "^6.0.0",
     "postcss": "^8.5.15",
     "postcss-cli": "^11.0.1",
     "postcss-import": "^17.0.1",

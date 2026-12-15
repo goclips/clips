@@ -4,6 +4,9 @@ import fs from 'node:fs/promises';
 import { createRequire } from 'node:module'
 // import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url'
+
+import * as watcher from '@goclips/watcher'
 
 // PostCSS
 import postCSS from 'postcss';
@@ -29,6 +32,9 @@ import rollupTerser from '@rollup/plugin-terser';
 
 // Package
 import pkg from './package.json' with { type: 'json' };
+
+
+const modulePath = path => fileURLToPath(import.meta.resolve(path)).split(path.sep).join('/')
 
 
 // Tasks
@@ -132,52 +138,17 @@ const tasks = {
      * Vigilancia de cambios.
      */
     'watch': async () => {
-        console.log(import.meta.resolve('@goclips/ui-kit'))
-        console.log(import.meta.resolve('@goclips/ui-kit/styles.css'))
+        // Scripts
+        await watcher.watch([
+            './src/**/*.js',
+            watcher.module('@goclips/ui-kit', import.meta)
+        ], tasks.scripts)
 
-
-
-
-
-
-
-        const timers = new Map();
-
-        const debounce = (key, fn) => {
-            clearTimeout(timers.get(key));
-            timers.set(key, setTimeout(fn, 500));
-        };
-
-        const runTask = async (name) => {
-            try {
-                console.log(`\n[${new Date().toLocaleTimeString()}] Running task "${name}"...`);
-                await tasks[name]();
-            } catch (err) {
-                console.error(err);
-            }
-        };
-
-        const isExclude = (filename, pattern) => {
-            return pattern.endsWith('/') ? filename === pattern.slice(0, -1) || filename.startsWith(pattern) :
-                filename === pattern;
-        };
-
-        const watchDir = (dir, taskName, excludes = []) => {
-            watch(dir, { recursive: true }, (eventType, filename) => {
-                if (filename) {
-                    filename = filename.replace(/\\/g, '/');
-                    if (excludes.some(pattern => isExclude(filename, pattern))) {
-                        return;
-                    }
-                }
-                debounce(taskName, () => runTask(taskName));
-            });
-        };
-
-        watchDir(`${assetsDir}/styles`, 'styles');
-        watchDir(`${assetsDir}/images`, 'images');
-        watchDir(`${assetsDir}/clips`, 'styles');
-        watchDir(`${assetsDir}/scripts`, 'scripts');
+        // Styles
+        await watcher.watch([
+            './src/**/*.pcss',
+            watcher.module('@goclips/ui-kit/styles.css', import.meta)
+        ], tasks.styles)
 
         console.log('Ready.');
     }

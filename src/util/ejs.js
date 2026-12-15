@@ -1,3 +1,4 @@
+/* ejs.js */
 import esc from './escape.js';
 
 /**
